@@ -1,0 +1,74 @@
+# Copie ce fichier en config.yaml (ignoré par git) puis adapte-le.
+# Les valeurs ${NOM} sont lues dans les variables d'environnement ou dans .env :
+# c'est là, et seulement là, que vont les secrets.
+
+# Chemin relatif au dossier de ce fichier.
+base_de_donnees: donnees/bonsplans.db
+
+telegram:
+  token: ${TELEGRAM_TOKEN}
+  chat_id: ${TELEGRAM_CHAT_ID}
+  delai_entre_messages_s: 2
+
+brickset:
+  cle_api: ${BRICKSET_API_KEY}
+  # Brickset ne connaît que les prix LEGO.com US, UK, CA et DE.
+  # Le prix DE (en euros) sert de prix public de référence.
+  pays_prix_public: DE
+  rafraichir_apres_jours: 30
+  # Limite le nombre de sets interrogés par passage (l'API a un quota quotidien).
+  max_sets_par_passage: 100
+  taille_lot: 50
+
+# Prix publics saisis à la main : prioritaires sur Brickset.
+prix_publics_manuels:
+  # "75313": 849.99
+
+# Sets suivis : liste vide = tous les sets LEGO trouvés dans les flux.
+sets_suivis: []
+  # - "75313"
+  # - "10497"
+
+# Ignore les offres sous ce prix (porte-clés, petits sachets...).
+prix_minimum: 15
+
+detection:
+  # Publier si le prix est au moins 25 % sous le prix public...
+  remise_min_prix_public: 0.25
+  # ... ou au moins 5 % sous le plus bas des 30 derniers jours...
+  baisse_min_plus_bas: 0.05
+  fenetre_plus_bas_jours: 30
+  # ... à condition d'avoir au moins 7 jours d'historique pour ce set.
+  historique_min_jours: 7
+  # Pas deux publications sur le même set en moins de 72 h, sauf nouvelle baisse d'au moins 3 %.
+  delai_republication_heures: 72
+  nouvelle_baisse_min: 0.03
+  max_publications_par_passage: 5
+  # Au-delà, on suppose une erreur (mauvais set, prix faux) et on ne publie pas.
+  remise_max_plausible: 0.70
+
+flux:
+  # Flux Awin : générer l'URL dans Toolbox > Create-a-Feed (format CSV, compression gzip),
+  # puis remplacer la clé par ${AWIN_API_KEY}.
+  - nom: Awin - jouets
+    actif: false
+    url: https://productdata.awin.com/datafeed/download/apikey/${AWIN_API_KEY}/language/fr/fid/XXXX/columns/aw_deep_link,product_name,merchant_name,search_price,currency,in_stock,ean,brand_name,merchant_image_url/format/csv/delimiter/%2C/compression/gzip/
+    format: csv
+    colonnes: awin
+
+  # Exemple de flux XML d'un autre réseau : indiquer la balise d'un produit
+  # et le nom des balises pour chaque champ.
+  # - nom: Autre réseau
+  #   url: https://...
+  #   format: xml
+  #   element_produit: product
+  #   marchand: Nom du marchand      # si le flux n'a pas de champ marchand
+  #   stock_si_absent: false         # valeur si le flux n'indique pas le stock
+  #   colonnes:
+  #     titre: name
+  #     prix: price
+  #     lien: url
+  #     ean: ean
+  #     stock: availability
+  #     marque: brand
+  #     image: image

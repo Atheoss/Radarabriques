@@ -1,0 +1,10 @@
+aw_deep_link,product_name,merchant_name,search_price,currency,in_stock,ean,brand_name,merchant_image_url
+https://example.com/boutique-a/75313,LEGO Star Wars 75313 AT-AT,Boutique A,619.99,EUR,1,,LEGO,
+https://example.com/boutique-b/75313,LEGO® Star Wars™ 75313 L'AT-AT,Boutique B,649.99,EUR,1,,LEGO,
+https://example.com/boutique-a/10497,LEGO Icons 10497 L'explorateur de galaxie,Boutique A,79.99,EUR,1,,LEGO,
+https://example.com/boutique-a/42143,"LEGO Technic 42143 Ferrari Daytona SF90 Stradale - 3778 pièces",Boutique A,329.99,EUR,1,,LEGO,
+https://example.com/boutique-b/10305,LEGO Icons 10305 Le château des Chevaliers du Lion,Boutique B,289.99,EUR,0,,LEGO,
+https://example.com/boutique-b/21333,LEGO Ideas 21333 La Nuit étoilée de Vincent van Gogh,Boutique B,"119,99",EUR,yes,,LEGO,
+https://example.com/boutique-a/kit-led,Kit d'éclairage LED pour LEGO 75313 AT-AT,Boutique A,89.99,EUR,1,,Briksmax,
+https://example.com/boutique-a/peluche,Peluche licorne 30 cm,Boutique A,19.99,EUR,1,,Doudou,
+https://example.com/boutique-us/75313,LEGO Star Wars 75313 AT-AT,US Shop,599.99,USD,1,,LEGO,

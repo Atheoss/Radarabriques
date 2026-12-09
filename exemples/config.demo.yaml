@@ -1,0 +1,18 @@
+# Configuration de démonstration : fonctionne sans aucune clé ni compte.
+#   python -m bonsplans --config exemples/config.demo.yaml --dry-run
+
+base_de_donnees: ../donnees/demo.db
+
+# Valeurs d'exemple : avec une clé Brickset, ces prix viennent de l'API.
+prix_publics_manuels:
+  "75313": 849.99
+  "10497": 99.99
+  "42143": 449.99
+  "10305": 399.99
+  "21333": 169.99
+
+flux:
+  - nom: Exemple (format Awin)
+    url: flux_exemple.csv
+    format: csv
+    colonnes: awin
