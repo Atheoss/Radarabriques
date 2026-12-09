@@ -8,7 +8,7 @@ class TestExtraireNumero(unittest.TestCase):
         self.assertEqual(extraire_numero("LEGO Star Wars 75313 AT-AT"), "75313")
 
     def test_ignore_le_nombre_de_pieces(self):
-        self.assertEqual(extraire_numero("LEGO Technic Ferrari Daytona SF90 - 3778 pièces - 42143"), "42143")
+        self.assertEqual(extraire_numero("LEGO Technic Ferrari Daytona SP3 - 3778 pièces - 42143"), "42143")
 
     def test_ignore_l_annee(self):
         self.assertEqual(extraire_numero("LEGO Technic 2022 42141 McLaren F1"), "42141")
