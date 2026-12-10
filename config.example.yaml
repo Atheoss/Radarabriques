@@ -33,22 +33,35 @@ sets_suivis: []
 prix_minimum: 15
 
 detection:
-  # Publier si le prix est au moins 25 % sous le prix public...
-  remise_min_prix_public: 0.25
+  # Publier si le prix est au moins 35 % sous le prix public...
+  # (certains marchands, comme Joybuy, vendent presque tout à -25/-30 % : ce n'est pas un bon plan)
+  remise_min_prix_public: 0.35
   # ... ou au moins 5 % sous le plus bas des 30 derniers jours...
   baisse_min_plus_bas: 0.05
   fenetre_plus_bas_jours: 30
   # ... à condition d'avoir au moins 7 jours d'historique pour ce set.
   historique_min_jours: 7
-  # Pas deux publications sur le même set en moins de 72 h, sauf nouvelle baisse d'au moins 3 %.
-  delai_republication_heures: 72
+  # Pas deux publications sur le même set en moins de 30 jours (720 h),
+  # sauf nouvelle baisse d'au moins 3 % par rapport au prix publié.
+  delai_republication_heures: 720
   nouvelle_baisse_min: 0.03
-  max_publications_par_passage: 5
+  # Au plus 2 messages par passage (un passage par heure) pour ne pas inonder la chaîne.
+  max_publications_par_passage: 2
   # Au-delà, on suppose une erreur (mauvais set, prix faux) et on ne publie pas.
   remise_max_plausible: 0.70
 
 flux:
-  # Flux Awin : générer l'URL dans Toolbox > Create-a-Feed (format CSV, compression gzip),
+  # Flux Awin au format Google (le nouveau format) : l'adresse de chaque flux figure
+  # dans la liste des flux d'Awin (colonne URL), une fois le marchand accepté.
+  # Remplacer la clé par ${AWIN_API_KEY}, puis passer actif à true.
+  - nom: Joybuy
+    actif: false
+    url: https://ui.awin.com/productdata-darwin-download/publisher/NUMERO_EDITEUR/${AWIN_API_KEY}/1/feed/FXXXX.csv.gz
+    format: csv
+    colonnes: google
+    marchand: Joybuy   # nom affiché dans les messages
+
+  # Ancien format Awin : générer l'URL dans Toolbox > Create-a-Feed (format CSV, compression gzip),
   # puis remplacer la clé par ${AWIN_API_KEY}.
   - nom: Awin - jouets
     actif: false

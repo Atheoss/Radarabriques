@@ -19,6 +19,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 
 import requests
@@ -42,6 +43,20 @@ PREREGLAGES: dict[str, dict] = {
         "marque": "brand_name",
         "image": ["merchant_image_url", "aw_image_url"],
         "devise": "currency",
+    },
+    # Format « Google Shopping », le nouveau format des flux Awin (lien productdata-darwin-download).
+    # Les prix y portent leur devise (« 36.99 EUR ») et le prix promo a sa propre colonne.
+    "google": {
+        "titre": "title",
+        "prix": "price",
+        "prix_promo": "sale_price",
+        "periode_promo": "sale_price_effective_date",
+        "lien": "aw_deep_link",
+        "marchand": "advertiser_name",
+        "ean": "gtin",
+        "stock": "availability",
+        "marque": "brand",
+        "image": "image_link",
     },
 }
 
@@ -82,7 +97,42 @@ def lire_prix(valeur) -> float | None:
     return prix if prix > 0 else None
 
 
-_STOCK_NON = ("out of stock", "outofstock", "rupture", "indisponible", "unavailable", "épuisé", "epuise")
+_DEVISE = re.compile(r"(?<![A-Za-z])([A-Z]{3})(?![A-Za-z])")
+
+
+def devise_du_prix(valeur) -> str | None:
+    """« 36.99 EUR » ou « EUR36.99 » -> « EUR » ; None si le prix n'indique pas sa devise."""
+    if valeur is None:
+        return None
+    trouve = _DEVISE.search(str(valeur))
+    return trouve.group(1) if trouve else None
+
+
+def _date_iso(texte: str) -> datetime:
+    date = datetime.fromisoformat(texte.strip())
+    return date if date.tzinfo else date.replace(tzinfo=timezone.utc)
+
+
+def promo_en_cours(periode: str | None, maintenant: datetime) -> bool:
+    """Période « début/fin » au format ISO 8601. Sans période, la promo est en cours ;
+    avec une période illisible, on l'ignore plutôt que de risquer d'annoncer un faux prix."""
+    if not periode:
+        return True
+    morceaux = periode.split("/")
+    if len(morceaux) != 2:
+        return False
+    try:
+        debut, fin = _date_iso(morceaux[0]), _date_iso(morceaux[1])
+    except ValueError:
+        return False
+    return debut <= maintenant <= fin
+
+
+# Précommande et réassort comptent comme hors stock : on ne publie que ce qui part tout de suite.
+_STOCK_NON = (
+    "out of stock", "outofstock", "out_of_stock", "rupture", "indisponible", "unavailable",
+    "épuisé", "epuise", "preorder", "pre-order", "backorder", "précommande", "precommande",
+)
 _STOCK_OUI = ("in stock", "instock", "in_stock", "en stock", "disponible", "available")
 
 
@@ -129,7 +179,9 @@ def _champ(ligne: dict, cles) -> str | None:
     return None
 
 
-def ligne_vers_offre(ligne: dict, colonnes: dict, source: dict) -> Offre | None:
+def ligne_vers_offre(
+    ligne: dict, colonnes: dict, source: dict, maintenant: datetime | None = None
+) -> Offre | None:
     """Convertit une ligne du flux en offre ; None si ce n'est pas une offre LEGO exploitable."""
     titre = _champ(ligne, colonnes.get("titre"))
     if not titre:
@@ -137,10 +189,20 @@ def ligne_vers_offre(ligne: dict, colonnes: dict, source: dict) -> Offre | None:
     marque = _champ(ligne, colonnes.get("marque"))
     if not est_lego(titre, marque):
         return None
-    devise = _champ(ligne, colonnes.get("devise"))
+    texte_prix = _champ(ligne, colonnes.get("prix"))
+    devise = _champ(ligne, colonnes.get("devise")) or devise_du_prix(texte_prix)
     if devise and devise.upper() not in ("EUR", "€"):
         return None
-    prix = lire_prix(_champ(ligne, colonnes.get("prix")))
+    prix = lire_prix(texte_prix)
+    # Prix promo : retenu seulement s'il est en euros et que sa période couvre le relevé.
+    texte_promo = _champ(ligne, colonnes.get("prix_promo"))
+    promo = lire_prix(texte_promo)
+    if (
+        promo is not None
+        and devise_du_prix(texte_promo) in (None, "EUR")
+        and promo_en_cours(_champ(ligne, colonnes.get("periode_promo")), maintenant or datetime.now(timezone.utc))
+    ):
+        prix = promo if prix is None else min(prix, promo)
     lien = _champ(ligne, colonnes.get("lien"))
     if prix is None or not lien:
         return None
@@ -237,9 +299,10 @@ def _lignes_xml(binaire, source: dict) -> Iterator[dict]:
         noeud.clear()
 
 
-def lire_offres(source: dict, dossier: Path) -> Iterator[Offre]:
+def lire_offres(source: dict, dossier: Path, maintenant: datetime | None = None) -> Iterator[Offre]:
     """Renvoie les offres LEGO d'un flux décrit dans la configuration."""
     colonnes = _colonnes(source)
+    maintenant = maintenant or datetime.now(timezone.utc)
     format_flux = str(source.get("format") or "csv").lower()
     with _ouvrir(source, dossier) as binaire:
         if format_flux == "csv":
@@ -249,6 +312,6 @@ def lire_offres(source: dict, dossier: Path) -> Iterator[Offre]:
         else:
             raise ValueError(f"format de flux inconnu : {format_flux}")
         for ligne in lignes:
-            offre = ligne_vers_offre(ligne, colonnes, source)
+            offre = ligne_vers_offre(ligne, colonnes, source, maintenant)
             if offre:
                 yield offre

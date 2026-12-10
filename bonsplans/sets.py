@@ -30,7 +30,8 @@ def est_lego(titre: str, marque: str | None = None) -> bool:
     if _ACCESSOIRE.search(titre):
         return False
     if marque:
-        return "lego" in marque.lower()
+        # Mot entier : « ELEGOO » (électronique) n'est pas du LEGO.
+        return _LEGO.search(marque) is not None
     return _LEGO.search(titre) is not None
 
 

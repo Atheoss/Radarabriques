@@ -20,7 +20,7 @@ def maintenant_utc() -> datetime:
     return datetime.now(timezone.utc).replace(microsecond=0)
 
 
-def collecter(config: dict) -> tuple[list[flux.Offre], int, int]:
+def collecter(config: dict, maintenant: datetime | None = None) -> tuple[list[flux.Offre], int, int]:
     """Lit tous les flux actifs. Un flux en échec est journalisé et n'arrête pas les autres."""
     offres: list[flux.Offre] = []
     reussis = echecs = 0
@@ -30,7 +30,7 @@ def collecter(config: dict) -> tuple[list[flux.Offre], int, int]:
         nom = source.get("nom") or source.get("url") or "?"
         debut = time.monotonic()
         try:
-            lues = list(flux.lire_offres(source, config["dossier"]))
+            lues = list(flux.lire_offres(source, config["dossier"], maintenant))
         except Exception as e:  # noqa: BLE001 — un flux cassé ne doit jamais bloquer les autres
             echecs += 1
             log.error("Flux « %s » en échec : %s: %s", nom, type(e).__name__, e)
@@ -157,7 +157,7 @@ def executer_passage(
     regles = detection.Regles.depuis_config(config["detection"])
     conn = db.ouvrir(config["base_de_donnees"])
     try:
-        offres, reussis, echecs = collecter(config)
+        offres, reussis, echecs = collecter(config, maintenant)
         if not any(source.get("actif", True) for source in config["flux"]):
             # Normal tant qu'aucun marchand n'a accepté : pas une panne.
             log.warning("Aucun flux actif : rien à relever pour l'instant")

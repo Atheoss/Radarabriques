@@ -1,12 +1,18 @@
+import csv
 import gzip
+import io
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 
-from bonsplans.flux import lire_offres, lire_prix, lire_stock
+from bonsplans.flux import devise_du_prix, lire_offres, lire_prix, lire_stock, promo_en_cours
 
 RACINE = Path(__file__).resolve().parent.parent
 EXEMPLE = RACINE / "exemples" / "flux_exemple.csv"
+MAINTENANT = datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc)
+EN_COURS = "2026-12-09T08:46+0000/2026-12-16T08:46+0000"
+TERMINEE = "2026-11-01T00:00+0000/2026-11-08T00:00+0000"
 
 
 class TestLirePrix(unittest.TestCase):
@@ -33,6 +39,27 @@ class TestLireStock(unittest.TestCase):
             self.assertFalse(lire_stock(valeur), valeur)
         self.assertIsNone(lire_stock(""))
         self.assertIsNone(lire_stock("peut-être"))
+
+    def test_valeurs_google(self):
+        self.assertTrue(lire_stock("in_stock"))
+        for valeur in ("out_of_stock", "preorder", "backorder"):
+            self.assertFalse(lire_stock(valeur), valeur)
+
+
+class TestDeviseEtPromo(unittest.TestCase):
+    def test_devise_du_prix(self):
+        self.assertEqual(devise_du_prix("36.99 EUR"), "EUR")
+        self.assertEqual(devise_du_prix("EUR89.99"), "EUR")
+        self.assertEqual(devise_du_prix("19.99 USD"), "USD")
+        self.assertIsNone(devise_du_prix("89,99 €"))
+        self.assertIsNone(devise_du_prix(None))
+
+    def test_promo_en_cours(self):
+        self.assertTrue(promo_en_cours(EN_COURS, MAINTENANT))
+        self.assertFalse(promo_en_cours(TERMINEE, MAINTENANT))
+        self.assertTrue(promo_en_cours("", MAINTENANT))  # pas de période : promo en cours
+        self.assertTrue(promo_en_cours("2026-12-01/2026-12-31", MAINTENANT))
+        self.assertFalse(promo_en_cours("bientôt", MAINTENANT))  # illisible : ignorée
 
 
 class TestLireOffres(unittest.TestCase):
@@ -62,6 +89,43 @@ class TestLireOffres(unittest.TestCase):
         self.assertEqual(len(offres), 1)
         self.assertEqual(offres[0].prix, 79.99)
         self.assertEqual(offres[0].marchand, "Boutique")
+
+    def test_flux_google(self):
+        entete = ["advertiser_name", "title", "aw_deep_link", "image_link", "gtin", "brand",
+                  "availability", "price", "sale_price", "sale_price_effective_date"]
+        lignes = [
+            ["Joybuy FR", "LEGO Disney 43266 La Robe de Cendrillon", "https://aw/1", "https://img/1",
+             "5702017814551", "LEGO", "in_stock", "39.29 EUR", "36.99 EUR", EN_COURS],
+            ["Joybuy FR", "LEGO Star Wars 75313 AT-AT", "https://aw/2", "", "", "LEGO",
+             "in_stock", "849.99 EUR", "599.99 EUR", TERMINEE],
+            ["Joybuy FR", "LEGO Icons 10497 Galaxy Explorer", "https://aw/3", "", "", "LEGO",
+             "out_of_stock", "99.99 EUR", "", ""],
+            ["Joybuy FR", "LEGO City 60479 Fourgon", "https://aw/4", "", "", "LEGO",
+             "in_stock", "19.99 USD", "", ""],
+            ["Joybuy FR", "ELEGOO Kit 12345", "https://aw/5", "", "", "ELEGOO",
+             "in_stock", "29.99 EUR", "", ""],
+        ]
+        texte = io.StringIO()
+        ecrivain = csv.writer(texte)
+        ecrivain.writerow(entete)
+        ecrivain.writerows(lignes)
+        with tempfile.TemporaryDirectory() as dossier:
+            chemin = Path(dossier) / "google.csv.gz"
+            chemin.write_bytes(gzip.compress(texte.getvalue().encode("utf-8")))
+            source = {"nom": "Joybuy", "url": str(chemin), "colonnes": "google"}
+            offres = {o.titre[:14]: o for o in lire_offres(source, Path(dossier), MAINTENANT)}
+
+        # L'offre en dollars et ELEGOO sont écartées.
+        self.assertEqual(sorted(offres), ["LEGO Disney 43", "LEGO Icons 104", "LEGO Star Wars"])
+        robe = offres["LEGO Disney 43"]
+        self.assertEqual(robe.prix, 36.99)  # promo en cours
+        self.assertTrue(robe.en_stock)
+        self.assertEqual(robe.lien, "https://aw/1")
+        self.assertEqual(robe.marchand, "Joybuy FR")
+        self.assertEqual(robe.ean, "5702017814551")
+        self.assertEqual(robe.image, "https://img/1")
+        self.assertEqual(offres["LEGO Star Wars"].prix, 849.99)  # promo terminée
+        self.assertFalse(offres["LEGO Icons 104"].en_stock)
 
     def test_flux_xml(self):
         contenu = """<?xml version="1.0" encoding="UTF-8"?>

@@ -74,7 +74,7 @@ Puis `crontab -e` :
 
 ## À vérifier avec les vraies clés
 
-- **Colonnes Awin** : le préréglage `awin` utilise les noms standard de Create-a-Feed (`product_name`, `search_price`, `aw_deep_link`…). Si un flux diffère, décrire ses colonnes dans `colonnes`.
+- **Colonnes Awin** : le préréglage `google` lit le nouveau format des flux Awin (`title`, `price` « 36.99 EUR », `sale_price` et sa période, `availability`, `aw_deep_link`…) ; le préréglage `awin` lit l'ancien format Create-a-Feed (`product_name`, `search_price`, `aw_deep_link`…). Si un flux diffère, décrire ses colonnes dans `colonnes`.
 - **Brickset** : le client suit la documentation de l'API v3. Le premier `catalogue` confirmera le format réel des réponses.
 
 ## Structure

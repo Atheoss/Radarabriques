@@ -49,6 +49,11 @@ class TestEstLego(unittest.TestCase):
         self.assertFalse(est_lego("LEGO Star Wars 75313 vitrine", marque="Briksmax"))
         self.assertFalse(est_lego("Peluche licorne 30 cm", marque="Doudou"))
 
+    def test_marque_contenant_lego(self):
+        # « ELEGOO » contient « lego » mais n'est pas du LEGO.
+        self.assertFalse(est_lego("ELEGOO Kit de démarrage 12345", marque="ELEGOO"))
+        self.assertTrue(est_lego("Star Wars 75313 AT-AT", marque="LEGO®"))
+
 
 class TestEan(unittest.TestCase):
     def test_normalisation(self):
