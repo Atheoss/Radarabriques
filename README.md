@@ -30,13 +30,14 @@ La démo lit [exemples/flux_exemple.csv](exemples/flux_exemple.csv) (format Awin
 | `python -m unittest` | Lance les tests |
 
 Options : `--config chemin.yaml`, `-v` (journaux détaillés).
-Codes retour : `0` tout va bien ; `1` un flux en échec (les autres ont été traités) ou configuration invalide ; `2` aucun flux lisible.
+Codes retour : `0` tout va bien ; `1` un flux en échec (les autres ont été traités) ou configuration invalide ; `2` aucun flux actif n'a pu être lu (sans flux actif, simple avertissement et code `0`).
 
 ## Production sur le PC (Debian / Ubuntu Server)
 
 ```bash
 sudo apt install python3-venv git sqlite3
-cd ~/lego-bons-plans
+git clone https://github.com/Atheoss/Radarabriques.git ~/Radarabriques
+cd ~/Radarabriques
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 mkdir -p logs sauvegardes
 ```
@@ -45,11 +46,11 @@ Puis `crontab -e` :
 
 ```cron
 # Un passage par heure (à la minute 17 pour éviter les heures pleines)
-17 * * * * cd $HOME/lego-bons-plans && .venv/bin/python -m bonsplans >> logs/bonsplans.log 2>&1
+17 * * * * cd $HOME/Radarabriques && .venv/bin/python -m bonsplans >> logs/bonsplans.log 2>&1
 # Sauvegarde quotidienne de la base, 30 jours gardés
-30 4 * * * cd $HOME/lego-bons-plans && sqlite3 donnees/bonsplans.db ".backup sauvegardes/bonsplans-$(date +\%F).db" && find sauvegardes -name '*.db' -mtime +30 -delete
+30 4 * * * cd $HOME/Radarabriques && sqlite3 donnees/bonsplans.db ".backup sauvegardes/bonsplans-$(date +\%F).db" && find sauvegardes -name '*.db' -mtime +30 -delete
 # Mise à jour hebdomadaire du catalogue Brickset
-45 4 * * 0 cd $HOME/lego-bons-plans && .venv/bin/python -m bonsplans catalogue >> logs/bonsplans.log 2>&1
+45 4 * * 0 cd $HOME/Radarabriques && .venv/bin/python -m bonsplans catalogue >> logs/bonsplans.log 2>&1
 ```
 
 ## Page de présentation (GitHub Pages)

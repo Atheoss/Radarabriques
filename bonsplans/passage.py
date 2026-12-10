@@ -158,8 +158,9 @@ def executer_passage(
     conn = db.ouvrir(config["base_de_donnees"])
     try:
         offres, reussis, echecs = collecter(config)
-        if not config["flux"]:
-            log.warning("Aucun flux configuré")
+        if not any(source.get("actif", True) for source in config["flux"]):
+            # Normal tant qu'aucun marchand n'a accepté : pas une panne.
+            log.warning("Aucun flux actif : rien à relever pour l'instant")
         elif reussis == 0:
             log.error("Aucun flux n'a pu être lu")
             return 2

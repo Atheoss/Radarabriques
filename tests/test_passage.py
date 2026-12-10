@@ -74,6 +74,15 @@ class TestPassage(unittest.TestCase):
         self.config["flux"] = [{"nom": "Cassé", "url": "introuvable.csv"}]
         self.assertEqual(executer_passage(self.config, maintenant=MAINTENANT, bot=FauxBot()), 2)
 
+    def test_aucun_flux_actif_n_est_pas_une_panne(self):
+        self.config["flux"] = [{"nom": "Awin", "url": "introuvable.csv", "actif": False}]
+        bot = FauxBot()
+        with self.assertLogs("bonsplans", level="WARNING") as journal_:
+            code = executer_passage(self.config, maintenant=MAINTENANT, bot=bot)
+        self.assertEqual(code, 0)
+        self.assertEqual(bot.messages, [])
+        self.assertTrue(any("Aucun flux actif" in ligne for ligne in journal_.output))
+
 
 class TestBrickset(unittest.TestCase):
     def test_convertir_set(self):
